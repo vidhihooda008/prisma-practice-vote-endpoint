@@ -1,0 +1,24 @@
+// The schema is done for you. Read it — the important line is @@unique on Vote.
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Post {
+  id    Int    @id @default(autoincrement())
+  title String
+  score Int    @default(0)
+  votes Vote[]
+}
+
+model Vote {
+  id     Int  @id @default(autoincrement())
+  userId Int
+  post   Post @relation(fields: [postId], references: [id])
+  postId Int
+
+  @@unique([userId, postId])   // one vote per user per post -> a 2nd insert throws P2002
+}

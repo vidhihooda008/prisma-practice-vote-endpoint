@@ -1,0 +1,24 @@
+{
+  "name": "prisma-practice-vote-endpoint",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Practice: a vote endpoint with $transaction, raw SQL, and structured error handling (TypeScript + Express + Prisma).",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "migrate": "prisma migrate dev",
+    "seed": "tsx prisma/seed.ts",
+    "generate": "prisma generate"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "express": "^4.19.2"
+  },
+  "devDependencies": {
+    "prisma": "^6.19.3",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0",
+    "@types/node": "^22.0.0",
+    "@types/express": "^4.17.21"
+  }
+}
