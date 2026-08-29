@@ -4,35 +4,54 @@ import { prisma } from "../prisma.js";
 
 export const posts = Router();
 
-// ===========================================================================
-// POST /posts/:id/vote     body: { userId: number }
-//
-// A vote is TWO writes: bump the post's score AND record a Vote row. They must
-// be all-or-nothing, so wrap them in a $transaction.
-//
-// TODO:
-//   1. PARSE    postId from req.params.id (parseInt), userId from req.body.
-//   2. VALIDATE if either is NaN -> res.status(400).
-//   3. QUERY    prisma.$transaction([ ... ]) with, IN THIS ORDER:
-//                 - prisma.post.update(... score: { increment: 1 } ...)
-//                 - prisma.vote.create({ data: { userId, postId } })
-//               (update first so a missing post fails fast with P2025)
-//   4. RESPOND  res.status(201).json({ id, score }).
-//   5. ERRORS   catch Prisma.PrismaClientKnownRequestError:
-//                 P2025 -> 404 "Post not found"
-//                 P2002 -> 409 "You already voted on this post"
-//               anything else -> next(err).
-// ===========================================================================
 posts.post("/:id/vote", async (req, res, next) => {
-  // your code here
+  const postId = parseInt(req.params.id);
+  const userId = req.body.userId;
+
+  if (isNaN(postId) || isNaN(userId)) {
+    return res.status(400).json({ error: "Invalid input" });
+  }
+
+  try {
+    const [post] = await prisma.$transaction([
+      prisma.post.update({
+        where: { id: postId },
+        data: { score: { increment: 1 } },
+      }),
+      prisma.vote.create({
+        data: { userId, postId },
+      }),
+    ]);
+
+    res.status(201).json({
+      id: post.id,
+      score: post.score,
+    });
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError) {
+      if (err.code === "P2025") {
+        return res.status(404).json({ error: "Post not found" });
+      }
+
+      if (err.code === "P2002") {
+        return res.status(409).json({ error: "You already voted" });
+      }
+    }
+
+    next(err);
+  }
 });
 
-// ===========================================================================
-// GET /posts/results   -> a leaderboard, using RAW SQL.
-//
-// TODO: use prisma.$queryRaw to SELECT id, title, score FROM "Post"
-//       ORDER BY score DESC, id ASC, and return the rows as JSON.
-// ===========================================================================
 posts.get("/results", async (_req, res, next) => {
-  // your code here
+  try {
+    const rows = await prisma.$queryRaw`
+      SELECT id, title, score
+      FROM "Post"
+      ORDER BY score DESC, id ASC
+    `;
+
+    res.json(rows);
+  } catch (err) {
+    next(err);
+  }
 });
